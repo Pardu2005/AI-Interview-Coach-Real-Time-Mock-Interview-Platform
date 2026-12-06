@@ -9,8 +9,16 @@ import dotenv from 'dotenv';
 dotenv.config();
 
 // Works in both ESM (dev) and CJS (bundled production)
-const __filename = typeof import.meta.url !== "undefined" ? fileURLToPath(import.meta.url) : __filename;
-const __dirname = typeof __dirname !== "undefined" ? __dirname : dirname(__filename);
+let __filename: string;
+let __dirname: string;
+try {
+  __filename = fileURLToPath(import.meta.url);
+  __dirname = dirname(__filename);
+} catch {
+  // In CJS bundle, __dirname/__filename are globals
+  __filename = (typeof __filename !== "undefined" ? __filename : "");
+  __dirname = (typeof __dirname !== "undefined" ? __dirname : "");
+}
 
 // Optional local gitignored configuration file support (config_local.json)
 let configLocal: Record<string, string> = {};

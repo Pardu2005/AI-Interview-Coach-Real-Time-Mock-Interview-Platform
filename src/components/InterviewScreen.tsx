@@ -761,7 +761,7 @@ export const InterviewScreen: React.FC<InterviewScreenProps> = ({
 
             {/* Spoken Text Display Area */}
             <div className="space-y-2">
-              <div className="flex items-center justify-between text-xs text-slate-400">
+              <div className="flex items-center justify-between text-sm text-slate-400 sm:text-xs">
                 <span className="flex items-center gap-1.5">
                   <span
                     className={`w-2 h-2 rounded-full ${
@@ -778,7 +778,7 @@ export const InterviewScreen: React.FC<InterviewScreenProps> = ({
                     ? 'Listening to microphone...'
                     : 'Microphone idle'}
                 </span>
-                <span className="text-[11px] font-mono">Real-time Speech Transcription</span>
+                <span className="text-xs font-mono sm:text-[11px]">Real-time Speech Transcription</span>
               </div>
 
               <textarea
@@ -801,7 +801,7 @@ export const InterviewScreen: React.FC<InterviewScreenProps> = ({
             <div className="mt-4 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
               <button
                 onClick={toggleMute}
-                className={`w-full sm:w-auto justify-center px-3 py-2.5 rounded-xl text-xs font-semibold flex items-center gap-1.5 border transition-all ${
+                className={`w-full sm:w-auto justify-center px-4 py-3 rounded-xl text-sm font-semibold flex items-center gap-2 border transition-all ${
                   isUserMuted
                     ? 'bg-rose-950/80 border-rose-800 text-rose-300 hover:bg-rose-900'
                     : 'bg-slate-800 border-slate-700 text-slate-300 hover:bg-slate-700'
@@ -818,7 +818,7 @@ export const InterviewScreen: React.FC<InterviewScreenProps> = ({
               <button
                 onClick={handleSubmitAnswer}
                 disabled={isEvaluating || isAiSpeaking}
-                className="w-full sm:w-auto justify-center px-5 py-2.5 rounded-xl bg-gradient-to-r from-emerald-500 to-teal-500 hover:from-emerald-400 hover:to-teal-400 text-slate-950 font-bold text-xs shadow-lg shadow-emerald-500/20 disabled:opacity-50 transition-all flex items-center gap-1.5"
+                className="w-full sm:w-auto justify-center px-6 py-3 rounded-xl bg-gradient-to-r from-emerald-500 to-teal-500 hover:from-emerald-400 hover:to-teal-400 text-slate-950 font-bold text-sm shadow-lg shadow-emerald-500/20 disabled:opacity-50 transition-all flex items-center gap-2"
               >
                 <Send className="w-3.5 h-3.5" />
                 <span>{isEvaluating ? 'Evaluating...' : 'Submit Answer'}</span>
