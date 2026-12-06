@@ -3,8 +3,78 @@ import { ResumeUpload } from './components/ResumeUpload';
 import { InterviewScreen } from './components/InterviewScreen';
 import { FinalReport } from './components/FinalReport';
 import { QuestionAnswerRecord, SessionState, EvaluationReport } from './types';
-import { Loader2, Sparkles } from 'lucide-react';
+import { Loader2, Sparkles, RefreshCw } from 'lucide-react';
 import { resumeAudioContext } from './lib/audio';
+
+// Pull-to-refresh component
+function PullToRefresh() {
+  const [state, setState] = React.useState<"idle" | "pulling" | "released" | "refreshing">("idle");
+  const [startY, setStartY] = React.useState<number | null>(null);
+  const [currentY, setCurrentY] = React.useState<number>(0);
+  const indicatorRef = React.useRef<HTMLDivElement>(null);
+
+  React.useEffect(() => {
+    const handleTouchStart = (e: TouchEvent) => {
+      if (window.scrollY === 0) {
+        setStartY(e.touches[0].clientY);
+      }
+    };
+
+    const handleTouchMove = (e: TouchEvent) => {
+      if (startY === null) return;
+      if (window.scrollY === 0) {
+        const delta = e.touches[0].clientY - startY;
+        if (delta > 0) {
+          e.preventDefault();
+          setCurrentY(Math.min(delta, 100));
+          if (delta > 60 && state !== "released") {
+            setState("released");
+          } else if (delta <= 60 && state !== "pulling") {
+            setState("pulling");
+          }
+        }
+      }
+    };
+
+    const handleTouchEnd = () => {
+      if (startY !== null && currentY > 60) {
+        setState("refreshing");
+        // Trigger page reload after brief animation
+        setTimeout(() => {
+          window.location.reload();
+        }, 800);
+      } else {
+        setState("idle");
+      }
+      setStartY(null);
+      setCurrentY(0);
+    };
+
+    window.addEventListener("touchstart", handleTouchStart, { passive: true });
+    window.addEventListener("touchmove", handleTouchMove, { passive: false });
+    window.addEventListener("touchend", handleTouchEnd);
+
+    return () => {
+      window.removeEventListener("touchstart", handleTouchStart);
+      window.removeEventListener("touchmove", handleTouchMove);
+      window.removeEventListener("touchend", handleTouchEnd);
+    };
+  }, [state, startY, currentY]);
+
+  const isVisible = state !== "idle";
+  const isPulled = state === "released";
+  const isRefreshing = state === "refreshing";
+
+  return (
+    <div
+      ref={indicatorRef}
+      className={`pull-refresh-indicator ${isVisible ? "visible" : ""} ${isPulled ? "pulled" : ""} ${isRefreshing ? "refreshing" : ""}`}
+      style={{ top: isVisible ? `${Math.min(20 + currentY * 0.3, 80)}px` : "-60px" }}
+    >
+      <RefreshCw className="w-6 h-6" />
+    </div>
+  );
+}
 
 export default function App() {
   const [phase, setPhase] = useState<'upload' | 'interview' | 'report'>('upload');
@@ -160,22 +230,25 @@ export default function App() {
   }
 
   return (
-    <div className="min-h-screen bg-slate-950 text-slate-100 font-sans">
-      {phase === 'upload' && <ResumeUpload onStartInterview={handleStartInterview} />}
-      {phase === 'interview' && sessionState && mediaStream && (
-        <InterviewScreen
-          sessionState={sessionState}
-          mediaStream={mediaStream}
-          onFinishInterview={handleFinishInterview}
-        />
-      )}
-      {phase === 'report' && report && (
-        <FinalReport
-          report={report}
-          onRetakeInterview={handleRetakeInterview}
-          misalignmentCount={sessionState?.misalignmentCount || 0}
-        />
-      )}
-    </div>
+    <>
+      <div className="min-h-screen bg-slate-950 text-slate-100 font-sans">
+        {phase === 'upload' && <ResumeUpload onStartInterview={handleStartInterview} />}
+        {phase === 'interview' && sessionState && mediaStream && (
+          <InterviewScreen
+            sessionState={sessionState}
+            mediaStream={mediaStream}
+            onFinishInterview={handleFinishInterview}
+          />
+        )}
+        {phase === 'report' && report && (
+          <FinalReport
+            report={report}
+            onRetakeInterview={handleRetakeInterview}
+            misalignmentCount={sessionState?.misalignmentCount || 0}
+          />
+        )}
+      </div>
+      <PullToRefresh />
+    </>
   );
 }

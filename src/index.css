@@ -57,6 +57,70 @@ body {
   to { opacity: 1; transform: translateY(0); }
 }
 
+@keyframes pullRefreshSpin {
+  from { transform: rotate(0deg); }
+  to { transform: rotate(360deg); }
+}
+
+@keyframes pullRefreshBounce {
+  0%, 100% { transform: translateY(0) scale(1); }
+  50% { transform: translateY(-8px) scale(1.1); }
+}
+
 .animate-fadeIn {
   animation: fadeIn 0.25s ease-out;
+}
+
+/* Pull-to-refresh indicator */
+.pull-refresh-indicator {
+  position: fixed;
+  top: -60px;
+  left: 50%;
+  transform: translateX(-50%);
+  width: 40px;
+  height: 40px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: rgba(16, 185, 129, 0.15);
+  border-radius: 50%;
+  border: 2px solid rgba(16, 185, 129, 0.3);
+  color: #10b981;
+  z-index: 9999;
+  transition: top 0.2s ease-out, opacity 0.2s ease-out, transform 0.2s ease-out;
+  opacity: 0;
+  pointer-events: none;
+}
+
+.pull-refresh-indicator.visible {
+  top: 20px;
+  opacity: 1;
+}
+
+.pull-refresh-indicator.refreshing {
+  animation: pullRefreshSpin 1s linear infinite;
+}
+
+.pull-refresh-indicator.pulled {
+  animation: pullRefreshBounce 0.4s ease-out;
+}
+
+.pull-refresh-indicator svg {
+  width: 24px;
+  height: 24px;
+  transition: transform 0.3s ease-out;
+}
+
+.pull-refresh-indicator.pulled svg {
+  transform: rotate(180deg);
+}
+
+/* Disable native pull-to-refresh on non-scrollable pages */
+@supports (overscroll-behavior-y: none) {
+  html {
+    overscroll-behavior-y: none;
+  }
+  body.ptr-enabled {
+    overscroll-behavior-y: auto;
+  }
 }
