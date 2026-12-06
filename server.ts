@@ -2,13 +2,15 @@ import express from 'express';
 import path from 'path';
 import fs from 'fs';
 import { fileURLToPath } from 'url';
+import { dirname } from 'path';
 import OpenAI from 'openai';
 import dotenv from 'dotenv';
 
 dotenv.config();
 
-const __filename = fileURLToPath(import.meta.url);
-const __dirname = path.dirname(__filename);
+// Works in both ESM (dev) and CJS (bundled production)
+const __filename = typeof import.meta.url !== "undefined" ? fileURLToPath(import.meta.url) : __filename;
+const __dirname = typeof __dirname !== "undefined" ? __dirname : dirname(__filename);
 
 // Optional local gitignored configuration file support (config_local.json)
 let configLocal: Record<string, string> = {};
