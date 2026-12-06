@@ -1,0 +1,6 @@
+{
+  "name": "AI Interview Coach",
+  "description": "Real-time AI Interview Coach with live proctoring, voice interaction, answer evaluation, and downloadable reports.",
+  "requestFramePermissions": ["camera", "microphone"],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

@@ -1,0 +1,4 @@
+{
+  "NVIDIA_API_KEY": "PASTE_YOUR_NVIDIA_KEY_HERE",
+  "NVIDIA_MODEL": "nvidia/nemotron-3-ultra-550b-a55b"
+}

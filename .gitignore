@@ -1,0 +1,54 @@
+# Dependencies
+node_modules/
+venv/
+.venv/
+__pycache__/
+*.pyc
+
+# Production and build outputs
+build/
+dist/
+coverage/
+
+# Local Environment Variables & Secrets (CRITICAL: NEVER COMMIT KEYS)
+.env
+.env*.local
+.env.*
+!.env.example
+config_local.py
+config_local.json
+config_local.cjs
+config_local.ts
+
+# IDE, Editor, and OS files
+.idea/
+.vscode/
+*.swp
+*.swo
+.DS_Store
+Thumbs.db
+
+# Logs
+*.log
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+
+# Uploads, Resumes, and Captured Webcam/Interview Proctoring Data
+uploads/
+resumes/
+captures/
+recordings/
+temp/
+*.jpg
+*.jpeg
+*.png
+*.webp
+*.gif
+*.mp4
+*.webm
+*.wav
+*.mp3
+*.pdf
+*.csv
+
