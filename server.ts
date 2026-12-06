@@ -333,7 +333,10 @@ Output strictly valid JSON matching this schema:
   });
 
   // Vite development vs production setup
-  const distPath = path.join(process.cwd(), 'dist');
+  // Resolve dist path: on Render, cwd is /opt/render/project/src but dist is at /opt/render/project/dist
+  const cwdDist = path.join(process.cwd(), 'dist');
+  const parentDist = path.join(process.cwd(), '..', 'dist');
+  const distPath = fs.existsSync(path.join(parentDist, 'index.html')) ? parentDist : cwdDist;
   const hasDist = fs.existsSync(path.join(distPath, 'index.html'));
   const isDev = process.env.NODE_ENV === 'development' || (process.env.NODE_ENV !== 'production' && !hasDist);
 
