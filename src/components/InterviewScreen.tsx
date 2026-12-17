@@ -168,6 +168,10 @@ export const InterviewScreen: React.FC<InterviewScreenProps> = ({
   const [elapsedSeconds, setElapsedSeconds] = useState(0);
   const currentQuestion = questions[currentIndex];
 
+  // Mobile detection
+  const isMobile = typeof window !== "undefined" && /iPhone|iPad|iPod|Android/i.test(navigator.userAgent);
+  const isIOS = typeof window !== "undefined" && /iPhone|iPad|iPod/i.test(navigator.userAgent);
+
   // Speech Recognition & Speaking Index Refs
   const recognitionRef = useRef<any>(null);
   const currentSpeakingIndexRef = useRef<number | null>(null);
@@ -330,6 +334,13 @@ export const InterviewScreen: React.FC<InterviewScreenProps> = ({
       speakQuestion(currentQuestion.questionText, currentIndex);
     }
   }, [currentIndex]);
+
+  // Force restart recognition on user interaction (needed for mobile)
+  const forceStartRecognition = () => {
+    if (isMobile && !isUserMutedRef.current && !isAiSpeakingRef.current && !isEvaluatingRef.current) {
+      startSpeechRecognition();
+    }
+  };
 
   // Toggle explicit user mute state and sync mediaStream audio tracks
   const toggleMute = () => {
