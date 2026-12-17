@@ -168,6 +168,27 @@ export const InterviewScreen: React.FC<InterviewScreenProps> = ({
   const [elapsedSeconds, setElapsedSeconds] = useState(0);
   const currentQuestion = questions[currentIndex];
 
+  // Mobile detection v2
+  const isMobile = typeof window !== "undefined" && /iPhone|iPad|iPod|Android/i.test(navigator.userAgent);
+  const isIOS = typeof window !== "undefined" && /iPhone|iPad|iPod/i.test(navigator.userAgent);
+  const isAndroid = typeof window !== "undefined" && /Android/i.test(navigator.userAgent);
+
+  // Ensure audio tracks are enabled when interview starts (critical for mobile)
+  useEffect(() => {
+    if (mediaStream) {
+      const audioTracks = mediaStream.getAudioTracks();
+      console.log("[InterviewScreen] Audio tracks found:", audioTracks.length);
+      audioTracks.forEach((track, i) => {
+        console.log("[InterviewScreen] Track " + i + ": enabled=" + track.enabled + ", readyState=" + track.readyState);
+        track.enabled = true;
+      });
+    }
+    // Also ensure recognition starts on mobile after a delay for user gesture
+    if (isMobile && !isUserMutedRef.current && !isAiSpeakingRef.current && !isEvaluatingRef.current) {
+      setTimeout(() => forceStartRecognition(), 1000);
+    }
+  }, [mediaStream, isMobile]);
+
   // Speech Recognition & Speaking Index Refs
   const recognitionRef = useRef<any>(null);
   const currentSpeakingIndexRef = useRef<number | null>(null);
@@ -331,6 +352,28 @@ export const InterviewScreen: React.FC<InterviewScreenProps> = ({
     }
   }, [currentIndex]);
 
+  // Force restart recognition on user interaction (needed for mobile)
+  const forceStartRecognition = () =>
+ {
+    if (isMobile && !isUserMutedRef.current && !isAiSpeakingRef.current && !isEvaluatingRef.current) {
+      startSpeechRecognition();
+    }
+  };
+
+  // Start recognition on any user tap (mobile Chrome needs user gesture)
+  useEffect(() => {
+    if (!isMobile) return;
+    const handleGesture = () => {
+      forceStartRecognition();
+    };
+    window.addEventListener("touchstart", handleGesture, { once: true, passive: true });
+    window.addEventListener("click", handleGesture, { once: true, passive: true });
+    return () => {
+      window.removeEventListener("touchstart", handleGesture);
+      window.removeEventListener("click", handleGesture);
+    };
+  }, []);
+
   // Toggle explicit user mute state and sync mediaStream audio tracks
   const toggleMute = () => {
     if (isUserMuted) {
@@ -404,9 +447,11 @@ export const InterviewScreen: React.FC<InterviewScreenProps> = ({
 
     try {
       const recognition = new SpeechRecognition();
-      recognition.continuous = true;
+      // Android Chrome supports continuous well, iOS needs manual restart
+      recognition.continuous = !isIOS;
       recognition.interimResults = true;
-      recognition.lang = 'en-US';
+      // Use locale-appropriate language
+      recognition.lang = isAndroid ? "en-IN" : "en-US";
 
       recognition.onresult = (event: any) => {
         let newFinal = '';
@@ -444,18 +489,34 @@ export const InterviewScreen: React.FC<InterviewScreenProps> = ({
       };
 
       recognition.onerror = (event: any) => {
-        console.warn('SpeechRecognition error:', event.error);
+        console.warn("SpeechRecognition error:", event.error);
+        // Mobile-specific error handling
+        if (event.error === "not-allowed" || event.error === "permission-denied") {
+          setEvalError("Microphone permission denied. Please allow microphone access in browser settings.");
+        } else if (event.error === "no-speech") {
+          // No speech detected, just restart - don't show error
+          console.log("No speech detected, will retry");
+        } else if (event.error === "audio-capture") {
+          setEvalError("Audio capture failed. Check microphone connection.");
+        } else if (event.error === "network") {
+          setEvalError("Network error. Speech recognition requires internet connection.");
+        } else if (event.error === "aborted" && isMobile) {
+          // On mobile, aborted often means browser paused it - restart
+          console.log("Recognition aborted, restarting...");
+        }
         // Do NOT treat transient errors as user muting
       };
 
       recognition.onend = () => {
         setIsListening(false);
-        setInterimTranscript('');
+        setInterimTranscript("");
         // Auto-restart if session is active and user did NOT mute and AI is not speaking/evaluating
+        // Android: faster restart, iOS: more aggressive
+        const restartDelay = isAndroid ? 50 : isIOS ? 100 : 300;
         if (!isSessionEndingRef.current && !isUserMutedRef.current && !isAiSpeakingRef.current && !isEvaluatingRef.current) {
           autoRestartTimeoutRef.current = setTimeout(() => {
             if (!isSessionEndingRef.current) startSpeechRecognition();
-          }, 300);
+          }, restartDelay);
         }
       };
 
