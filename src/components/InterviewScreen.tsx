@@ -171,6 +171,7 @@ export const InterviewScreen: React.FC<InterviewScreenProps> = ({
   // Mobile detection
   const isMobile = typeof window !== "undefined" && /iPhone|iPad|iPod|Android/i.test(navigator.userAgent);
   const isIOS = typeof window !== "undefined" && /iPhone|iPad|iPod/i.test(navigator.userAgent);
+  const isAndroid = typeof window !== "undefined" && /Android/i.test(navigator.userAgent);
 
   // Speech Recognition & Speaking Index Refs
   const recognitionRef = useRef<any>(null);
@@ -341,6 +342,20 @@ export const InterviewScreen: React.FC<InterviewScreenProps> = ({
       startSpeechRecognition();
     }
   };
+
+  // Start recognition on any user tap (mobile Chrome needs user gesture)
+  useEffect(() => {
+    if (!isMobile) return;
+    const handleGesture = () => {
+      forceStartRecognition();
+    };
+    window.addEventListener("touchstart", handleGesture, { once: true, passive: true });
+    window.addEventListener("click", handleGesture, { once: true, passive: true });
+    return () => {
+      window.removeEventListener("touchstart", handleGesture);
+      window.removeEventListener("click", handleGesture);
+    };
+  }, []);
 
   // Toggle explicit user mute state and sync mediaStream audio tracks
   const toggleMute = () => {
