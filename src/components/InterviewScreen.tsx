@@ -173,15 +173,27 @@ export const InterviewScreen: React.FC<InterviewScreenProps> = ({
   const [isIOS, setIsIOS] = useState(typeof window !== "undefined" && /iPhone|iPad|iPod/i.test(navigator.userAgent));
   const [isAndroid, setIsAndroid] = useState(typeof window !== "undefined" && /Android/i.test(navigator.userAgent));
 
-  // Ensure audio tracks are enabled when interview starts (critical for mobile)
+  // Ensure audio and camera tracks are enabled when interview starts (critical for mobile)
+  // Never stop camera tracks during the interview - only at explicit interview end
   useEffect(() => {
     if (mediaStream) {
       const audioTracks = mediaStream.getAudioTracks();
+      const videoTracks = mediaStream.getVideoTracks();
       console.log("[InterviewScreen] Audio tracks found:", audioTracks.length);
+      console.log("[InterviewScreen] Video/camera tracks found:", videoTracks.length);
+      // Enable all audio tracks (critical for mic capture on mobile)
       audioTracks.forEach((track, i) => {
-        console.log("[InterviewScreen] Track " + i + ": enabled=" + track.enabled + ", readyState=" + track.readyState);
+        console.log("[InterviewScreen] Audio Track " + i + ": enabled=" + track.enabled + ", readyState=" + track.readyState);
         track.enabled = true;
       });
+      // Ensure camera tracks are enabled and preserved (never stopped during interview)
+      videoTracks.forEach((track, i) => {
+        console.log("[InterviewScreen] Video Track " + i + ": enabled=" + track.enabled + ", readyState=" + track.readyState);
+        track.enabled = true;
+      });
+      if (videoTracks.length === 0) {
+        console.log("[InterviewScreen] No camera tracks found - webcam may not be active");
+      }
     }
     // Also ensure recognition starts after mediaStream is ready
     if (isMobile && !isUserMutedRef.current && !isAiSpeakingRef.current && !isEvaluatingRef.current) {
@@ -248,12 +260,8 @@ export const InterviewScreen: React.FC<InterviewScreenProps> = ({
       recognitionRef.current = null;
     }
 
-    if (mediaStream) {
-      mediaStream.getTracks().forEach((track) => {
-        try { track.stop(); } catch (e) {}
-      });
-    }
-
+    // ONLY stop tracks on explicit interview end - do NOT stop camera tracks during recognition
+    // Camera tracks are preserved throughout the interview lifecycle
     setIsListening(false);
     setIsAiSpeaking(false);
     setInterimTranscript('');
