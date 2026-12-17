@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useRef } from 'react';
+﻿import React, { useState, useEffect, useRef } from 'react';
 import {
   Mic,
   MicOff,
@@ -168,11 +168,6 @@ export const InterviewScreen: React.FC<InterviewScreenProps> = ({
   const [elapsedSeconds, setElapsedSeconds] = useState(0);
   const currentQuestion = questions[currentIndex];
 
-  // Mobile detection
-  const isMobile = typeof window !== "undefined" && /iPhone|iPad|iPod|Android/i.test(navigator.userAgent);
-  const isIOS = typeof window !== "undefined" && /iPhone|iPad|iPod/i.test(navigator.userAgent);
-  const isAndroid = typeof window !== "undefined" && /Android/i.test(navigator.userAgent);
-
   // Speech Recognition & Speaking Index Refs
   const recognitionRef = useRef<any>(null);
   const currentSpeakingIndexRef = useRef<number | null>(null);
@@ -335,27 +330,6 @@ export const InterviewScreen: React.FC<InterviewScreenProps> = ({
       speakQuestion(currentQuestion.questionText, currentIndex);
     }
   }, [currentIndex]);
-
-  // Force restart recognition on user interaction (needed for mobile)
-  const forceStartRecognition = () => {
-    if (isMobile && !isUserMutedRef.current && !isAiSpeakingRef.current && !isEvaluatingRef.current) {
-      startSpeechRecognition();
-    }
-  };
-
-  // Start recognition on any user tap (mobile Chrome needs user gesture)
-  useEffect(() => {
-    if (!isMobile) return;
-    const handleGesture = () => {
-      forceStartRecognition();
-    };
-    window.addEventListener("touchstart", handleGesture, { once: true, passive: true });
-    window.addEventListener("click", handleGesture, { once: true, passive: true });
-    return () => {
-      window.removeEventListener("touchstart", handleGesture);
-      window.removeEventListener("click", handleGesture);
-    };
-  }, []);
 
   // Toggle explicit user mute state and sync mediaStream audio tracks
   const toggleMute = () => {
@@ -777,7 +751,7 @@ export const InterviewScreen: React.FC<InterviewScreenProps> = ({
                 <div className="flex-1">
                   <div className="flex items-center gap-2 font-bold uppercase tracking-wider text-[11px]">
                     <span>Rating: {currentFeedback.rating}</span>
-                    <span>•</span>
+                    <span>ΓÇó</span>
                     <span>Score: {currentFeedback.scoreOutOf10}/10</span>
                   </div>
                   <p className="mt-0.5 text-slate-200">{currentFeedback.feedback}</p>
