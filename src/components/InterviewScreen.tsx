@@ -168,10 +168,10 @@ export const InterviewScreen: React.FC<InterviewScreenProps> = ({
   const [elapsedSeconds, setElapsedSeconds] = useState(0);
   const currentQuestion = questions[currentIndex];
 
-  // Mobile detection v2
-  const isMobile = typeof window !== "undefined" && /iPhone|iPad|iPod|Android/i.test(navigator.userAgent);
-  const isIOS = typeof window !== "undefined" && /iPhone|iPad|iPod/i.test(navigator.userAgent);
-  const isAndroid = typeof window !== "undefined" && /Android/i.test(navigator.userAgent);
+  // Mobile detection - use state for reactivity
+  const [isMobile, setIsMobile] = useState(typeof window !== "undefined" && /iPhone|iPad|iPod|Android/i.test(navigator.userAgent));
+  const [isIOS, setIsIOS] = useState(typeof window !== "undefined" && /iPhone|iPad|iPod/i.test(navigator.userAgent));
+  const [isAndroid, setIsAndroid] = useState(typeof window !== "undefined" && /Android/i.test(navigator.userAgent));
 
   // Ensure audio tracks are enabled when interview starts (critical for mobile)
   useEffect(() => {
@@ -183,11 +183,34 @@ export const InterviewScreen: React.FC<InterviewScreenProps> = ({
         track.enabled = true;
       });
     }
-    // Also ensure recognition starts on mobile after a delay for user gesture
+    // Also ensure recognition starts after mediaStream is ready
     if (isMobile && !isUserMutedRef.current && !isAiSpeakingRef.current && !isEvaluatingRef.current) {
       setTimeout(() => forceStartRecognition(), 1000);
     }
-  }, [mediaStream, isMobile]);
+  }, [mediaStream, isMobile, isIOS, isAndroid]);
+
+  // Auto-start recognition when component mounts and mediaStream is available
+  // This ensures recognition starts promptly without requiring only user gestures
+  useEffect(() => {
+    if (!isMobile) {
+      // On desktop/laptop, start recognition immediately if conditions are met
+      if (!isUserMutedRef.current && !isAiSpeakingRef.current && !isEvaluatingRef.current) {
+        setTimeout(forceStartRecognition, 500);
+      }
+      return;
+    }
+    // On mobile, wait for user gesture or auto-start after delay
+    const handleAutoStart = () => {
+      if (!isUserMutedRef.current && !isAiSpeakingRef.current && !isEvaluatingRef.current) {
+        forceStartRecognition();
+      }
+    };
+    // Auto-start after 1s delay if no user interaction
+    const autoStartTimer = setTimeout(handleAutoStart, 1000);
+    return () => clearTimeout(autoStartTimer);
+  }, [isMobile, isUserMutedRef, isAiSpeakingRef, isEvaluatingRef]);
+
+  // Speech Recognition & Speaking Index Refs
 
   // Speech Recognition & Speaking Index Refs
   const recognitionRef = useRef<any>(null);
@@ -361,18 +384,24 @@ export const InterviewScreen: React.FC<InterviewScreenProps> = ({
   };
 
   // Start recognition on any user tap (mobile Chrome needs user gesture)
+  // Uses a ref to track if we've enabled listening, and re-enables after each gesture
   useEffect(() => {
     if (!isMobile) return;
+    let enabled = false;
     const handleGesture = () => {
-      forceStartRecognition();
+      if (!enabled) {
+        enabled = true;
+        forceStartRecognition();
+      }
     };
-    window.addEventListener("touchstart", handleGesture, { once: true, passive: true });
-    window.addEventListener("click", handleGesture, { once: true, passive: true });
+    window.addEventListener("touchstart", handleGesture, { passive: true } as EventListenerOptions);
+    window.addEventListener("click", handleGesture, { passive: true } as EventListenerOptions);
+    // Cleanup on unmount
     return () => {
-      window.removeEventListener("touchstart", handleGesture);
-      window.removeEventListener("click", handleGesture);
+      window.removeEventListener("touchstart", handleGesture, { passive: true } as EventListenerOptions);
+      window.removeEventListener("click", handleGesture, { passive: true } as EventListenerOptions);
     };
-  }, []);
+  }, [isMobile]);
 
   // Toggle explicit user mute state and sync mediaStream audio tracks
   const toggleMute = () => {
